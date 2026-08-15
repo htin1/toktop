@@ -15,6 +15,33 @@ impl ColorPalette {
         match provider {
             Provider::Anthropic => Self::anthropic(),
             Provider::OpenAI => Self::openai(),
+            Provider::OpenRouter => Self::openrouter(),
+        }
+    }
+
+    fn openrouter() -> Self {
+        Self {
+            // OpenRouter brand - dark night theme with amber accent
+            primary: Color::Rgb(0xF5, 0xBE, 0x43), // Amber
+            // Soft teal accent
+            accent: Color::LightCyan,
+            // Error red
+            error: Color::Red,
+            // Hue-spread palette: distinct warm/cool alternation so stacked
+            // segments (models/keys) are easy to tell apart
+            chart_colors: vec![
+                Color::Rgb(0xF5, 0xBE, 0x43), // Amber
+                Color::Rgb(0x2D, 0xD4, 0xBF), // Teal
+                Color::Rgb(0xF8, 0x76, 0x2E), // Orange
+                Color::Rgb(0x9B, 0x5D, 0xE5), // Purple
+                Color::Rgb(0x38, 0xBD, 0xF8), // Sky blue
+                Color::Rgb(0xE0, 0x6C, 0x75), // Rose
+                Color::Rgb(0x6B, 0xC9, 0x6B), // Green
+                Color::Rgb(0xC0, 0x84, 0xFC), // Violet
+            ],
+            // Amber for selected background
+            selected_bg: Color::Rgb(0xF5, 0xBE, 0x43),
+            selected_fg: Color::Black,
         }
     }
 
@@ -26,14 +53,16 @@ impl ColorPalette {
             accent: Color::Rgb(0x61, 0xAA, 0xF2),
             // Error red
             error: Color::Rgb(0xBF, 0x4D, 0x43),
-            // Warm color palette for charts
+            // Warm brand tint interleaved with cool accents for clear separation
             chart_colors: vec![
                 Color::Rgb(0xCC, 0x78, 0x5C), // Book Cloth - reddish-orange
+                Color::Rgb(0x61, 0xAA, 0xF2), // Focus blue
                 Color::Rgb(0xD4, 0xA2, 0x7F), // Kraft - warm brown
-                Color::Rgb(0xEB, 0xDB, 0xBC), // Manilla - creamy beige
-                Color::Rgb(0xBF, 0x4D, 0x43), // Error - muted red
-                Color::Rgb(0xE5, 0xE4, 0xDF), // Ivory Dark - light beige
-                Color::Rgb(0xF0, 0xF0, 0xEB), // Ivory Medium - off-white
+                Color::Rgb(0x6B, 0xC9, 0x6B), // Sage green
+                Color::Rgb(0xE0, 0x6C, 0x75), // Rose
+                Color::Rgb(0x9B, 0x5D, 0xE5), // Purple
+                Color::Rgb(0x2D, 0xD4, 0xBF), // Teal
+                Color::Rgb(0xE0, 0xB8, 0x4C), // Mustard
             ],
             // Book Cloth for selected background
             selected_bg: Color::Rgb(0xCC, 0x78, 0x5C),

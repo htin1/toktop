@@ -20,7 +20,7 @@ struct UsageChartData {
     items: Vec<String>,
 }
 
-fn process_usage_data(data: &[DailyUsageData], group_by: GroupBy) -> UsageChartData {
+fn process_usage_data(data: &[DailyUsageData], group_by: GroupBy, days: i64) -> UsageChartData {
     let mut daily_tokens: HashMap<String, HashMap<String, (u64, u64)>> = HashMap::new();
     let mut item_totals: HashMap<String, (u64, u64)> = HashMap::new();
 
@@ -49,8 +49,13 @@ fn process_usage_data(data: &[DailyUsageData], group_by: GroupBy) -> UsageChartD
         total.1 += d.output_tokens;
     }
 
-    let mut dates: Vec<String> = daily_tokens.keys().cloned().collect();
-    dates.sort();
+    let row_dates: Vec<String> = daily_tokens.keys().cloned().collect();
+    let data_dates: Vec<_> = data.iter().map(|d| d.date).collect();
+    let dates = if data_dates.is_empty() {
+        row_dates
+    } else {
+        shared::pad_date_range(&data_dates, days)
+    };
 
     let mut items: Vec<String> = item_totals.keys().cloned().collect();
     items.sort();
@@ -329,7 +334,7 @@ pub fn render_usage_view(
         return;
     }
 
-    let all_items_chart_data = process_usage_data(&range_filtered_data, app.group_by);
+    let all_items_chart_data = process_usage_data(&range_filtered_data, app.group_by, app.range.days());
     let all_item_colors = shared::create_color_mapping(&all_items_chart_data.items, palette);
 
     let filtered_data = shared::apply_filter(
@@ -354,7 +359,7 @@ pub fn render_usage_view(
         return;
     }
 
-    let chart_data = process_usage_data(&filtered_data, app.group_by);
+    let chart_data = process_usage_data(&filtered_data, app.group_by, app.range.days());
     let item_colors = shared::filter_item_colors(&all_item_colors, &chart_data.items);
 
     let scroll_offset = {

@@ -18,7 +18,9 @@ pub fn render(f: &mut Frame, app: &App, area: Rect) {
         .border_style(Style::default().fg(palette.primary).add_modifier(Modifier::DIM))
         .title(Span::styled(
             "Options",
-            Style::default().fg(palette.primary).add_modifier(Modifier::BOLD),
+            Style::default()
+                .fg(palette.primary)
+                .add_modifier(Modifier::BOLD),
         ));
     let inner = block.inner(area);
     f.render_widget(block, area);
@@ -47,7 +49,7 @@ fn render_providers_column(f: &mut Frame, app: &App, area: Rect, palette: &Color
         palette,
         OptionsColumn::Provider,
         "Providers",
-        &[Provider::OpenAI, Provider::Anthropic],
+        &[Provider::OpenAI, Provider::Anthropic, Provider::OpenRouter],
         |_app, item| item.label().to_string(),
         |app, item| app.selected_provider == *item,
         |app, item| {

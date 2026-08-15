@@ -26,7 +26,7 @@ fn create_centered_popup(area: Rect, width: u16, height: u16) -> Rect {
     Rect::new(x, y, width, height)
 }
 
-fn create_popup_block(title: &str, primary_color: Color) -> Block {
+fn create_popup_block(title: &str, primary_color: Color) -> Block<'_> {
     Block::default()
         .borders(Borders::ALL)
         .border_style(Style::default().fg(primary_color))
@@ -73,52 +73,61 @@ fn render_api_key_popup(
             "https://console.anthropic.com/settings/admin-keys",
             "ANTHROPIC_ADMIN_KEY",
         ),
+        crate::provider::Provider::OpenRouter => {
+            (
+                "https://openrouter.ai/settings/management-keys",
+                "OPENROUTER_API_KEY",
+            )
+        }
     };
 
     f.render_widget(block, popup_area);
-    f.render_widget(
-        Paragraph::new(vec![
-            Line::from(""),
-            Line::from(Span::styled(
-                format!("{}_", input_text),
+    let mut lines = vec![
+        Line::from(""),
+        Line::from(Span::styled(
+            format!("{}_", input_text),
+            Style::default()
+                .fg(palette.primary)
+                .add_modifier(Modifier::BOLD),
+        )),
+        Line::from(""),
+        Line::from(vec![
+            Span::styled(
+                "Get your admin key from: ",
+                Style::default().fg(Color::White),
+            ),
+            Span::styled(
+                key_url,
                 Style::default()
-                    .fg(palette.primary)
+                    .fg(palette.accent)
+                    .add_modifier(Modifier::UNDERLINED),
+            ),
+        ]),
+    ];
+    lines.extend([
+        Line::from(""),
+        Line::from(vec![
+            Span::styled("You can also set ", Style::default().fg(Color::White)),
+            Span::styled(
+                format!("${}", env_var_name),
+                Style::default()
+                    .fg(palette.accent)
                     .add_modifier(Modifier::BOLD),
-            )),
-            Line::from(""),
-            Line::from(vec![
-                Span::styled(
-                    "Get your admin key from: ",
-                    Style::default().fg(Color::White),
-                ),
-                Span::styled(
-                    key_url,
-                    Style::default()
-                        .fg(palette.accent)
-                        .add_modifier(Modifier::UNDERLINED),
-                ),
-            ]),
-            Line::from(""),
-            Line::from(vec![
-                Span::styled("You can also set ", Style::default().fg(Color::White)),
-                Span::styled(
-                    format!("${}", env_var_name),
-                    Style::default()
-                        .fg(palette.accent)
-                        .add_modifier(Modifier::BOLD),
-                ),
-                Span::styled(
-                    " as environment variable",
-                    Style::default().fg(Color::White),
-                ),
-            ]),
-            Line::from(""),
-            Line::from(Span::styled(
-                "Press Enter to submit, Esc to quit",
-                Style::default().fg(palette.primary),
-            )),
-        ])
-        .alignment(Alignment::Left),
+            ),
+            Span::styled(
+                " as environment variable",
+                Style::default().fg(Color::White),
+            ),
+        ]),
+        Line::from(""),
+        Line::from(Span::styled(
+            "Press Enter to submit, Esc to quit",
+            Style::default().fg(palette.primary),
+        )),
+    ]);
+
+    f.render_widget(
+        Paragraph::new(lines).alignment(Alignment::Left),
         inner,
     );
 }

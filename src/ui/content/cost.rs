@@ -36,7 +36,7 @@ fn filter_items_by_cost_threshold(
     filtered_items
 }
 
-fn process_cost_data(data: &[DailyData]) -> CostChartData {
+fn process_cost_data(data: &[DailyData], days: i64) -> CostChartData {
     let mut daily_costs: HashMap<String, HashMap<String, f64>> = HashMap::new();
     let mut item_totals: HashMap<String, f64> = HashMap::new();
 
@@ -55,8 +55,13 @@ fn process_cost_data(data: &[DailyData]) -> CostChartData {
         *item_totals.entry(line_item).or_insert(0.0) += d.cost;
     }
 
-    let mut dates: Vec<String> = daily_costs.keys().cloned().collect();
-    dates.sort();
+    let row_dates: Vec<String> = daily_costs.keys().cloned().collect();
+    let data_dates: Vec<_> = data.iter().map(|d| d.date).collect();
+    let dates = if data_dates.is_empty() {
+        row_dates
+    } else {
+        shared::pad_date_range(&data_dates, days)
+    };
 
     let mut items: Vec<String> = item_totals.keys().cloned().collect();
     items.sort();
@@ -81,7 +86,7 @@ fn render_cost_legend(
 
     let mut legend_lines = vec![
         Line::from(Span::styled(
-            "Models (>$1)",
+            "Models",
             Style::default()
                 .fg(palette.primary)
                 .add_modifier(Modifier::BOLD),
@@ -138,9 +143,10 @@ fn render_cost_chart(
     provider: Provider,
     item_colors: &HashMap<String, Color>,
     scroll_offset: usize,
+    days: i64,
 ) -> Option<usize> {
     let palette = ColorPalette::for_provider(provider);
-    let chart_data = process_cost_data(data);
+    let chart_data = process_cost_data(data, days);
 
     if chart_data.dates.is_empty() {
         app.chart_scrollbar_visible = false;
@@ -305,7 +311,7 @@ pub fn render_cost_view(
         return;
     }
 
-    let all_items_chart_data = process_cost_data(&range_filtered_data);
+    let all_items_chart_data = process_cost_data(&range_filtered_data, app.range.days());
     let all_item_colors = shared::create_color_mapping(&all_items_chart_data.items, palette);
 
     let filtered_data =
@@ -326,7 +332,7 @@ pub fn render_cost_view(
         return;
     }
 
-    let chart_data = process_cost_data(&filtered_data);
+    let chart_data = process_cost_data(&filtered_data, app.range.days());
     let item_colors = shared::filter_item_colors(&all_item_colors, &chart_data.items);
 
     let scroll_offset = {
@@ -343,6 +349,7 @@ pub fn render_cost_view(
         provider,
         &item_colors,
         scroll_offset,
+        app.range.days(),
     ) {
         let info = app.provider_info_mut(provider);
         info.cost_chart_scroll = actual_scroll;
