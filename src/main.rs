@@ -51,6 +51,9 @@ async fn main() -> io::Result<()> {
     if let Ok(key) = std::env::var("ANTHROPIC_ADMIN_KEY") {
         app.set_anthropic_client(key);
     }
+    if let Ok(key) = std::env::var("OPENROUTER_API_KEY") {
+        app.set_openrouter_client(key);
+    }
 
     let app = Arc::new(Mutex::new(app));
 
@@ -93,7 +96,7 @@ async fn main() -> io::Result<()> {
 
 fn spawn_fetch_task(app: Arc<Mutex<App>>) {
     tokio::spawn(async move {
-        let (provider, openai_client, anthropic_client) = {
+        let (provider, openai_client, anthropic_client, openrouter_client) = {
             let mut app_lock = app.lock().await;
 
             if app_lock.loading {
@@ -102,11 +105,12 @@ fn spawn_fetch_task(app: Arc<Mutex<App>>) {
 
             let provider = app_lock.current_provider();
             app_lock.start_fetch();
-            let (openai_client, anthropic_client) = app_lock.get_clients();
-            (provider, openai_client, anthropic_client)
+            let (openai_client, anthropic_client, openrouter_client) = app_lock.get_clients();
+            (provider, openai_client, anthropic_client, openrouter_client)
         };
 
-        let outcome = fetch::fetch_data(provider, openai_client, anthropic_client).await;
+        let outcome =
+            fetch::fetch_data(provider, openai_client, anthropic_client, openrouter_client).await;
 
         let mut app_lock = app.lock().await;
         app_lock.finish_fetch(outcome);

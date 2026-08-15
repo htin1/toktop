@@ -1,5 +1,5 @@
 use chrono::{DateTime, Utc};
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 
 #[derive(Deserialize)]
 pub struct AnthropicApiKeyResponse {
@@ -361,4 +361,74 @@ pub struct OpenAIProjectApiKeysResponse {
     pub last_id: Option<String>,
     #[serde(default)]
     pub has_more: bool,
+}
+
+#[derive(Serialize)]
+pub struct OpenRouterAnalyticsRequest {
+    pub dimensions: Vec<String>,
+    pub granularity: String,
+    pub limit: u64,
+    pub metrics: Vec<String>,
+    #[serde(rename = "time_range")]
+    pub time_range: OpenRouterTimeRange,
+}
+
+#[derive(Serialize)]
+pub struct OpenRouterTimeRange {
+    pub start: String,
+    pub end: String,
+}
+
+#[derive(Deserialize)]
+pub struct OpenRouterAnalyticsResponse {
+    pub data: OpenRouterAnalyticsData,
+}
+
+#[derive(Deserialize)]
+pub struct OpenRouterAnalyticsData {
+    #[serde(rename = "data")]
+    pub rows: Vec<OpenRouterAnalyticsRow>,
+}
+
+#[derive(Deserialize)]
+pub struct OpenRouterAnalyticsRow {
+    #[serde(rename = "date__day")]
+    pub date: String,
+    #[serde(default)]
+    pub model: Option<String>,
+    #[serde(default)]
+    pub api_key_id: Option<String>,
+    #[serde(default)]
+    pub total_usage: f64,
+    #[serde(default, deserialize_with = "de_u64_flexible")]
+    pub tokens_prompt: u64,
+    #[serde(default, deserialize_with = "de_u64_flexible")]
+    pub tokens_completion: u64,
+    #[serde(default, deserialize_with = "de_u64_flexible")]
+    pub reasoning_tokens: u64,
+    #[serde(default, deserialize_with = "de_u64_flexible")]
+    pub request_count: u64,
+}
+
+fn de_u64_flexible<'de, D>(deserializer: D) -> Result<u64, D::Error>
+where
+    D: serde::Deserializer<'de>,
+{
+    struct U64Visitor;
+    impl<'de> serde::de::Visitor<'de> for U64Visitor {
+        type Value = u64;
+        fn expecting(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
+            f.write_str("a u64 as JSON number or string")
+        }
+        fn visit_u64<E: serde::de::Error>(self, v: u64) -> Result<u64, E> {
+            Ok(v)
+        }
+        fn visit_i64<E: serde::de::Error>(self, v: i64) -> Result<u64, E> {
+            Ok(v.max(0) as u64)
+        }
+        fn visit_str<E: serde::de::Error>(self, v: &str) -> Result<u64, E> {
+            v.parse::<u64>().map_err(serde::de::Error::custom)
+        }
+    }
+    deserializer.deserialize_any(U64Visitor)
 }

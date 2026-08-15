@@ -1,4 +1,4 @@
-use crate::api::{anthropic::AnthropicClient, openai::OpenAIClient};
+use crate::api::{anthropic::AnthropicClient, openai::OpenAIClient, openrouter::OpenRouterClient};
 use crate::models::{DailyData, DailyUsageData};
 use std::collections::HashMap;
 
@@ -6,6 +6,7 @@ use std::collections::HashMap;
 pub enum Provider {
     OpenAI,
     Anthropic,
+    OpenRouter,
 }
 
 impl Provider {
@@ -13,6 +14,7 @@ impl Provider {
         match self {
             Provider::OpenAI => "OpenAI",
             Provider::Anthropic => "Anthropic",
+            Provider::OpenRouter => "OpenRouter",
         }
     }
 }
@@ -27,6 +29,7 @@ pub struct ProviderErrors {
 pub enum ProviderClient {
     OpenAI(OpenAIClient),
     Anthropic(AnthropicClient),
+    OpenRouter(OpenRouterClient),
 }
 
 pub struct ProviderInfo {

@@ -28,7 +28,7 @@
 
 </div>
 
-toktop is a terminal-based dashboard for OpenAI and Anthropic token usage and costs. It allows user (admin of their openai and anthropic accounts) to monitor their usage inside terminal without constantly jumping into different websites.
+toktop is a terminal-based dashboard for OpenAI, Anthropic and OpenRouter token usage and costs. It allows user (admin of their openai, anthropic and openrouter accounts) to monitor their usage inside terminal without constantly jumping into different websites.
 
 ## Installation
 
@@ -41,6 +41,7 @@ cargo install toktop --locked
 # 1. Set Environment Variables
 export OPENAI_ADMIN_KEY="your-openai-key"
 export ANTHROPIC_ADMIN_KEY="your-anthropic-key"
+export OPENROUTER_API_KEY="your-openrouter-key"
 toktop
 
 # 2. Use env file
@@ -81,6 +82,15 @@ It requires `$ANTHROPIC_ADMIN_KEY` from https://console.anthropic.com/settings/a
 It tracks two data:
 1. Cost: `GET /v1/organizations/cost_report`
 2. Usage: `GET /v1/organizations/usage_report/messages`
+
+### OPENROUTER
+It requires `$OPENROUTER_API_KEY`, which must be an **API Management key** (not a regular API key), from https://openrouter.ai/settings/management-keys. Regular `sk-or-v1-...` keys cannot access the analytics endpoint this tool uses. Management keys are for administrative operations only (they cannot make inference requests), and can be scoped to read-only access.
+
+It tracks two data from a single endpoint:
+1. Cost: `POST /api/v1/analytics/query` (per-day USD cost, grouped by model and API key)
+2. Usage: `POST /api/v1/analytics/query` (per-day prompt/completion/reasoning tokens and request counts, grouped by model and API key)
+
+OpenRouter usage comes from `POST /api/v1/analytics/query`, which returns per-day cost, prompt/completion/reasoning tokens, and request counts grouped by model and API key, including the current day.
 
 ### Others
 I would love to track my other LLM spends from Gemini and Cursor as well. Unfortunately, Cursor Admin API requires enterprise plan, which I don't have at the moment. Gemini does not seem to expose usage/cost in API in the same manner.

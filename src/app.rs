@@ -1,4 +1,4 @@
-use crate::api::{anthropic::AnthropicClient, openai::OpenAIClient};
+use crate::api::{anthropic::AnthropicClient, openai::OpenAIClient, openrouter::OpenRouterClient};
 use crate::models::{DailyData, DailyUsageData};
 use crate::provider::{Provider, ProviderClient, ProviderInfo};
 use chrono::Duration;
@@ -70,6 +70,7 @@ impl App {
         let mut providers = HashMap::new();
         providers.insert(Provider::OpenAI, ProviderInfo::new());
         providers.insert(Provider::Anthropic, ProviderInfo::new());
+        providers.insert(Provider::OpenRouter, ProviderInfo::new());
         Self {
             providers,
             loading: false,
@@ -112,7 +113,7 @@ impl App {
     pub fn move_column_cursor(&mut self, delta: isize) {
         match self.options_column {
             OptionsColumn::Provider => {
-                let providers = [Provider::OpenAI, Provider::Anthropic];
+                let providers = [Provider::OpenAI, Provider::Anthropic, Provider::OpenRouter];
                 let len = providers.len() as isize;
                 if let Some(idx) = providers
                     .iter()
@@ -224,6 +225,13 @@ impl App {
         self.ensure_selection_has_client();
     }
 
+    pub fn set_openrouter_client(&mut self, api_key: String) {
+        let info = self.providers.get_mut(&Provider::OpenRouter).unwrap();
+        info.client = Some(ProviderClient::OpenRouter(OpenRouterClient::new(api_key)));
+        info.initial_fetch_done = false;
+        self.ensure_selection_has_client();
+    }
+
     pub fn current_provider(&self) -> Provider {
         self.selected_provider
     }
@@ -234,6 +242,8 @@ impl App {
                 self.selected_provider = Provider::OpenAI;
             } else if self.has_client(Provider::Anthropic) {
                 self.selected_provider = Provider::Anthropic;
+            } else if self.has_client(Provider::OpenRouter) {
+                self.selected_provider = Provider::OpenRouter;
             }
         }
     }
@@ -294,6 +304,7 @@ impl App {
                 match provider {
                     Provider::OpenAI => self.set_openai_client(key),
                     Provider::Anthropic => self.set_anthropic_client(key),
+                    Provider::OpenRouter => self.set_openrouter_client(key),
                 }
                 self.api_key_popup_active = None;
                 self.api_key_input.clear();
@@ -341,7 +352,13 @@ impl App {
         self.loading = false;
     }
 
-    pub fn get_clients(&self) -> (Option<OpenAIClient>, Option<AnthropicClient>) {
+    pub fn get_clients(
+        &self,
+    ) -> (
+        Option<OpenAIClient>,
+        Option<AnthropicClient>,
+        Option<OpenRouterClient>,
+    ) {
         let openai_client = self
             .provider_info(Provider::OpenAI)
             .client
@@ -358,7 +375,15 @@ impl App {
                 ProviderClient::Anthropic(client) => Some(client.clone()),
                 _ => None,
             });
-        (openai_client, anthropic_client)
+        let openrouter_client = self
+            .provider_info(Provider::OpenRouter)
+            .client
+            .as_ref()
+            .and_then(|c| match c {
+                ProviderClient::OpenRouter(client) => Some(client.clone()),
+                _ => None,
+            });
+        (openai_client, anthropic_client, openrouter_client)
     }
 
     pub fn reset_filter(&mut self) {

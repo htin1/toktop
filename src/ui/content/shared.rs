@@ -1,4 +1,5 @@
 use crate::ui::colors::ColorPalette;
+use chrono::{DateTime, Duration, Utc};
 use ratatui::{
     layout::{Alignment, Rect},
     style::{Color, Modifier, Style},
@@ -8,11 +9,24 @@ use ratatui::{
 use std::collections::HashMap;
 
 pub const LEGEND_WIDTH: u16 = 38;
-pub const COST_THRESHOLD: f64 = 1.0;
+pub const COST_THRESHOLD: f64 = 0.01;
 pub const VERTICAL_BAR_SPACING: u16 = 1;
 pub const MAX_BAR_WIDTH: u16 = 16;
 pub const HORIZONTAL_SCROLLBAR_HEIGHT: u16 = 1;
 pub const OUTLIER_THRESHOLD: f64 = 3.0; // Bar is outlier if > 3x median
+
+/// Build a consecutive `%m/%d` date list of `days` entries ending at the latest
+/// date in `data_dates`. Days without any rows stay in the list so empty days
+/// render as zero bars instead of being skipped.
+pub fn pad_date_range(data_dates: &[DateTime<Utc>], days: i64) -> Vec<String> {
+    match data_dates.iter().max() {
+        Some(latest) => (0..days)
+            .map(|i| (*latest - Duration::days(i)).format("%m/%d").to_string())
+            .rev()
+            .collect(),
+        None => Vec::new(),
+    }
+}
 
 #[derive(Clone, Copy)]
 pub struct VerticalBarLayout {

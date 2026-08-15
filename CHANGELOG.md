@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- OpenRouter provider support via the `/api/v1/activity` endpoint. Shows daily cost (USD), prompt/completion/reasoning tokens, and request counts for the last 30 days. Set `OPENROUTER_API_KEY` (or the OpenRouter API key popup) to enable it.
+
 ## [0.1.5](https://github.com/htin1/toktop/compare/v0.1.4...v0.1.5) - 2025-12-07
 
 ### Fixed

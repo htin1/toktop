@@ -1,7 +1,7 @@
-use crate::api::{anthropic::AnthropicClient, openai::OpenAIClient};
+use crate::api::{anthropic::AnthropicClient, openai::OpenAIClient, openrouter::OpenRouterClient};
 use crate::models::{DailyData, DailyUsageData};
 use crate::provider::{Provider, ProviderErrors};
-use chrono::{DateTime, Duration, Utc};
+use chrono::{DateTime, Duration, NaiveDate, Utc};
 use std::collections::{HashMap, HashSet};
 
 const DAYS_TO_FETCH: i64 = 30;
@@ -16,14 +16,36 @@ fn timestamp_to_date(timestamp: i64) -> DateTime<Utc> {
         .and_utc()
 }
 
+/// OpenRouter activity dates arrive as "YYYY-MM-DD" or "YYYY-MM-DD HH:MM:SS".
+fn openrouter_date_to_datetime(date: &str) -> Option<DateTime<Utc>> {
+    let parsed =
+        NaiveDate::parse_from_str(date.split_whitespace().next().unwrap_or(date), "%Y-%m-%d")
+            .ok()?;
+    Some(parsed.and_hms_opt(0, 0, 0).unwrap().and_utc())
+}
+
+/// OpenRouter permaslug convention appends a trailing `-YYYYMMDD` version.
+/// Collapse `deepseek/deepseek-v4-flash-20260731` → `deepseek/deepseek-v4-flash`.
+/// Non-versioned suffixes (e.g. `-free`, `-beta`) are left unchanged.
+fn strip_model_version(model: &str) -> String {
+    let b = model.as_bytes();
+    if b.len() > 9 && b[b.len() - 9] == b'-' && b[b.len() - 8..].iter().all(|c| c.is_ascii_digit()) {
+        model[..model.len() - 9].to_string()
+    } else {
+        model.to_string()
+    }
+}
+
 pub async fn fetch_data(
     provider: Provider,
     openai_client: Option<OpenAIClient>,
     anthropic_client: Option<AnthropicClient>,
+    openrouter_client: Option<OpenRouterClient>,
 ) -> crate::provider::FetchOutcome {
     match provider {
         Provider::OpenAI => fetch_openai_data(openai_client).await,
         Provider::Anthropic => fetch_anthropic_data(anthropic_client).await,
+        Provider::OpenRouter => fetch_openrouter_data(openrouter_client).await,
     }
 }
 
@@ -244,6 +266,67 @@ async fn fetch_anthropic_data(client: Option<AnthropicClient>) -> crate::provide
         cost_data,
         usage_data,
         api_key_names,
+        errors,
+    }
+}
+
+async fn fetch_openrouter_data(client: Option<OpenRouterClient>) -> crate::provider::FetchOutcome {
+    let start_time = usage_start_time();
+    let mut errors = ProviderErrors::default();
+    let mut cost_data = Vec::new();
+    let mut usage_data = Vec::new();
+
+    if let Some(client) = client {
+        match client.fetch_analytics(start_time).await {
+            Ok(rows) => {
+                for row in rows {
+                    let date = match openrouter_date_to_datetime(&row.date) {
+                        Some(date) => date,
+                        None => continue,
+                    };
+
+                    let model = row.model.as_deref().map(strip_model_version);
+
+                    if row.total_usage > 0.0 {
+                        cost_data.push(DailyData {
+                            date,
+                            cost: row.total_usage,
+                            line_item: model.clone(),
+                        });
+                    }
+
+                    let input_tokens = row.tokens_prompt;
+                    let output_tokens = row.tokens_completion + row.reasoning_tokens;
+
+                    if input_tokens > 0 || output_tokens > 0 {
+                        usage_data.push(DailyUsageData {
+                            date,
+                            input_tokens,
+                            output_tokens,
+                            api_key_id: row.api_key_id.clone(),
+                            model: model.clone(),
+                            cache_read_input_tokens: None,
+                            uncached_input_tokens: None,
+                            num_requests: Some(row.request_count),
+                        });
+                    }
+                }
+                cost_data.sort_by_key(|d| d.date);
+                usage_data.sort_by_key(|d| d.date);
+            }
+            Err(e) => {
+                let message = e.to_string();
+                append_error(&mut errors.cost, message.clone());
+                append_error(&mut errors.usage, message);
+            }
+        }
+    }
+
+    crate::provider::FetchOutcome {
+        provider: Provider::OpenRouter,
+        cost_data,
+        usage_data,
+        api_key_names: HashMap::new(),
         errors,
     }
 }
